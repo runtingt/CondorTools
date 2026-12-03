@@ -4,7 +4,7 @@ import logging
 
 import pytest
 
-from ..condor_tools.condor_tools import CustomFormatter
+from condor_tools.condor_tools import CustomFormatter
 
 
 class TestCustomFormatter:

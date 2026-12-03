@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 import datetime
 import getpass
@@ -8,7 +10,6 @@ import subprocess
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional
 
 import htcondor2
 from prettytable import PrettyTable
@@ -31,6 +32,7 @@ class CustomFormatter(logging.Formatter):
 handler = logging.StreamHandler()
 handler.setFormatter(CustomFormatter(fmt="%(levelname)s: %(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
 logging.basicConfig(level=logging.INFO, handlers=[handler])
+logger = logging.getLogger(__name__)
 
 
 def _setup_condor() -> tuple:
@@ -50,15 +52,15 @@ def _get_real_name(username: str) -> str:
             for line in result.stdout.split("\n"):
                 if "In real life:" in line:
                     real_name = line.split("In real life:")[1].strip()
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"Could not get real name for {username}: {e}")
     finally:
         if real_name in {"???", ""}:
             real_name = "Unknown"
     return real_name
 
 
-def _get_user_experiments(username: str, excluded_groups: Optional[list[str]] = None) -> str:
+def _get_user_experiments(username: str, excluded_groups: list[str] | None = None) -> str:
     """Get user's experiment(s) using groups command"""
     if excluded_groups is None:
         excluded_groups = [username, "res0", "htcuser"]
@@ -74,8 +76,8 @@ def _get_user_experiments(username: str, excluded_groups: Optional[list[str]] = 
             experiments = [g[:-1] for g in groups if g not in excluded_groups]
             if experiments:
                 return experiments
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"Could not get experiments for {username}: {e}")
     return ["???"]
 
 
@@ -92,7 +94,9 @@ def fetch_jobs(only: str, schedd) -> defaultdict:
     }
 
     # Query for jobs
-    jobs = schedd.query(projection=["ClusterId", "ProcId", "Owner", "JobStatus", "RemoteHost", "RequestGPUs", "JobUniverse"])
+    jobs = schedd.query(
+        projection=["ClusterId", "ProcId", "Owner", "JobStatus", "RemoteHost", "RequestGPUs", "JobUniverse"]
+    )
 
     # Group jobs by owner and count statuses, differentiated by machine type
     user_jobs = defaultdict(list)
@@ -209,7 +213,7 @@ def format_table(
     user_stats: defaultdict,
     only: str,
     user_priorities: dict[str, float],
-    current_user: Optional[str] = None,
+    current_user: str | None = None,
     priority: bool = False,
 ) -> PrettyTable:
     """Format job statistics into a table."""
@@ -255,7 +259,7 @@ def format_table(
         else:
             tab.add_row([colored("Total", "red"), "", *totals])
     except ValueError:
-        logging.warning("No jobs found in current schedd.")
+        logger.warning("No jobs found in current schedd.")
         sys.exit(1)
 
     return tab
@@ -285,7 +289,7 @@ def main():
     parser.add_argument("--only", choices=["cpu", "gpu"], help="Filter jobs by machine type (CPU or GPU).")
     args = parser.parse_args()
     priority = args.priority
-    logging.info(f"HTCondor Job Stats v{__version__}")
+    logger.info(f"HTCondor Job Stats v{__version__}")
 
     # Get the user who ran the script
     username = getpass.getuser()
@@ -307,4 +311,4 @@ def main():
     log(args)
     user_stats = fetch_jobs(args.only, _setup_condor()[1])
     table = format_table(user_stats, args.only, user_priorities, current_user=username, priority=priority)
-    logging.info(table, extra={"simple": True})
+    logger.info(table, extra={"simple": True})

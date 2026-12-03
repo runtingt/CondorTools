@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from ..condor_tools import condor_tools
+from condor_tools import condor_tools
 
 
 def test_log_writes_to_file(fs, monkeypatch):

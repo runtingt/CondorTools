@@ -1,6 +1,6 @@
 import pytest
 
-from ..condor_tools.condor_tools import fetch_jobs
+from condor_tools.condor_tools import fetch_jobs
 
 TEST_JOBS = [
     {
