@@ -69,3 +69,21 @@ class TestFetchJobs:
         else:
             expected_result = EXPECTED_RESULT
         assert result == expected_result
+
+    @pytest.mark.parametrize("universe", [7, 12])
+    def test_fetch_jobs_skips_schedd_side_universes(self, mocker, universe):
+        dag_job = {"Owner": "test_user2", "ProcId": 0, "ClusterId": 12347, "JobStatus": 2, "JobUniverse": universe}
+        mock_schedd = mocker.Mock()
+        mock_schedd.query.return_value = [*TEST_JOBS, dag_job]
+
+        result = fetch_jobs(None, mock_schedd)
+        result = {user: {k: dict(v) for k, v in stats.items()} for user, stats in result.items()}
+        assert result == EXPECTED_RESULT
+
+    def test_fetch_jobs_counts_vanilla_universe(self, mocker):
+        job = {"Owner": "test_user2", "ProcId": 0, "ClusterId": 12347, "JobStatus": 2, "JobUniverse": 5}
+        mock_schedd = mocker.Mock()
+        mock_schedd.query.return_value = [job]
+
+        result = fetch_jobs(None, mock_schedd)
+        assert result["test_user2"]["CPU"]["Running"] == 1
