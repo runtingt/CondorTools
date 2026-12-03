@@ -92,12 +92,15 @@ def fetch_jobs(only: str, schedd) -> defaultdict:
     }
 
     # Query for jobs
-    jobs = schedd.query(projection=["ClusterId", "ProcId", "Owner", "JobStatus", "RemoteHost", "RequestGPUs"])
+    jobs = schedd.query(projection=["ClusterId", "ProcId", "Owner", "JobStatus", "RemoteHost", "RequestGPUs", "JobUniverse"])
 
     # Group jobs by owner and count statuses, differentiated by machine type
     user_jobs = defaultdict(list)
     user_stats = defaultdict(lambda: {"CPU": defaultdict(int), "GPU": defaultdict(int), "Total": defaultdict(int)})
     for job in jobs:
+        # Scheduler (7) / local (12) universe jobs, e.g. DAGMan, run on the schedd host, not in slots
+        if job.get("JobUniverse") in (7, 12):
+            continue
         job_info = {
             "Job ID": f"{job['ClusterId']}.{job['ProcId']}",
             "Status": status_dict.get(job.get("JobStatus"), "Unknown"),
