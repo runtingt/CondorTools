@@ -1,6 +1,7 @@
 import pytest
 
-from ..condor_tools.condor_tools import fetch_jobs, format_table
+from condor_tools.condor_tools import fetch_jobs, format_table
+
 from .test_htcondor import TEST_JOBS
 from .test_utilities import fake_groups  # noqa: F401
 

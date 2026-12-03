@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ..condor_tools.condor_tools import (
+from condor_tools.condor_tools import (
     TableContext,
     _build_machine_stats_string,
     _get_headers,
